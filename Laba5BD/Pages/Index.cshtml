@@ -1,0 +1,88 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Вхід";
+}
+
+<section class="login">
+    <div class="login-hero">
+        <span class="eyebrow">Моніторинг якості повітря</span>
+        <h1>Дихайте <em>впевнено</em>.<br />Дані — під контролем.</h1>
+        <p>Перегляд станцій, звіти за період, візуалізація шкідливих частинок PM2.5 / PM10, SO₂ та CO і інтеграція з Power BI — в одному місці.</p>
+
+        <svg class="hero-art" viewBox="0 0 520 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Місто, вітер і сонце">
+            <defs>
+                <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#fde68a" /><stop offset="1" stop-color="#fbbf24" />
+                </linearGradient>
+            </defs>
+            <circle cx="430" cy="52" r="32" fill="url(#sun)" />
+            <g fill="#fff" opacity=".92">
+                <ellipse cx="110" cy="48" rx="46" ry="16" /><ellipse cx="142" cy="40" rx="30" ry="14" />
+                <ellipse cx="300" cy="74" rx="40" ry="13" /><ellipse cx="324" cy="66" rx="24" ry="11" />
+            </g>
+            <g class="wind" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round">
+                <path d="M30 118h130c18 0 18-20 0-20" />
+                <path d="M60 144h170c22 0 22 24 0 24" />
+                <path d="M290 112h110c16 0 16-18 0-18" />
+            </g>
+            <g fill="#0b3a53">
+                <rect x="24" y="158" width="50" height="92" />
+                <rect x="84" y="126" width="44" height="124" />
+                <rect x="138" y="170" width="60" height="80" />
+                <rect x="208" y="108" width="46" height="142" />
+                <rect x="264" y="154" width="56" height="96" />
+                <rect x="330" y="134" width="40" height="116" />
+                <rect x="380" y="176" width="86" height="74" />
+            </g>
+            <g fill="#0e7c86">
+                <rect x="392" y="130" width="14" height="46" />
+                <rect x="424" y="142" width="14" height="34" />
+            </g>
+            <g fill="#cbd5e1" opacity=".8">
+                <circle cx="399" cy="116" r="9" /><circle cx="411" cy="100" r="12" /><circle cx="431" cy="86" r="15" />
+            </g>
+            <g fill="#bde7ff" opacity=".85">
+                <rect x="34" y="172" width="8" height="8" /><rect x="52" y="172" width="8" height="8" /><rect x="34" y="192" width="8" height="8" />
+                <rect x="94" y="142" width="8" height="8" /><rect x="110" y="142" width="8" height="8" /><rect x="94" y="166" width="8" height="8" />
+                <rect x="218" y="124" width="8" height="8" /><rect x="236" y="124" width="8" height="8" /><rect x="218" y="148" width="8" height="8" />
+                <rect x="276" y="170" width="8" height="8" /><rect x="296" y="170" width="8" height="8" />
+                <rect x="340" y="150" width="8" height="8" /><rect x="354" y="150" width="8" height="8" />
+            </g>
+            <rect x="0" y="248" width="520" height="2" fill="#0b3a53" opacity=".25" />
+        </svg>
+
+        <ul class="hero-points">
+            <li>🌿 PM2.5 · PM10</li>
+            <li>🏭 SO₂ · CO</li>
+            <li>📊 Звіти PDF / CSV</li>
+            <li>⚡ Power BI</li>
+        </ul>
+    </div>
+
+    <form method="post" class="card login-card">
+        <h2>Вхід до бази даних</h2>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert error">
+                @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@e.ErrorMessage</div>
+                }
+            </div>
+        }
+
+        <label>
+            Логін PostgreSQL
+            <input name="username" required autocomplete="username" placeholder="read_only_user" />
+        </label>
+        <label>
+            Пароль
+            <input type="password" name="password" required autocomplete="current-password" />
+        </label>
+
+        <button type="submit" class="btn primary block">Увійти</button>
+        <p class="hint">Права доступу визначає сама СУБД: <b>admin_user</b> — повні, <b>read_only_user</b> — лише читання.</p>
+    </form>
+</section>

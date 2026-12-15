@@ -1,0 +1,88 @@
+@page
+@model StationsReportModel
+@using AirReports
+@{
+    ViewData["Title"] = "Підключені станції";
+}
+
+<section class="page-head">
+    <span class="eyebrow">Звіт · Лабораторна 6 (а)</span>
+    <h1>Список підключених станцій</h1>
+    <p>Назва станції, дата підключення (перше вимірювання в базі) та параметри повітря, які вона надає. Набір параметрів у кожної станції свій.</p>
+</section>
+
+<form method="get" class="card filters">
+    <label>
+        Статус станції
+        <select name="Status">
+            <option value="" selected="@(Model.Status == "")">Усі</option>
+            <option value="Active" selected="@(Model.Status == "Active")">Active</option>
+            <option value="Inactive" selected="@(Model.Status == "Inactive")">Inactive</option>
+        </select>
+    </label>
+    <button type="submit" class="btn primary">Сформувати</button>
+    <div class="actions no-print">
+        <a class="btn ghost" asp-page-handler="Pdf" asp-route-status="@Model.Status">⬇ PDF</a>
+        <a class="btn ghost" asp-page-handler="Csv" asp-route-status="@Model.Status">⬇ CSV</a>
+        <button type="button" class="btn ghost" onclick="window.print()">🖨 Друк</button>
+    </div>
+</form>
+
+@if (Model.Error is not null)
+{
+    <div class="alert error">Помилка PostgreSQL: @Model.Error</div>
+}
+else
+{
+    <div class="card">
+        <h2>Станцій: @Model.Rows.Count</h2>
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="alert info">За вказаним фільтром станцій не знайдено.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Місто</th>
+                            <th>Адреса</th>
+                            <th>Статус</th>
+                            <th>Джерело</th>
+                            <th>Підключена з</th>
+                            <th>Параметри повітря</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.Rows)
+                        {
+                            <tr>
+                                <td><b>@s.Number</b></td>
+                                <td>@s.City</td>
+                                <td>@s.Address</td>
+                                <td><span class="badge @(s.Status == "Active" ? "ok" : "off")">@s.Status</span></td>
+                                <td>@s.Source</td>
+                                <td>@Fmt.Date(s.ConnectedAt)</td>
+                                <td>
+                                    @if (s.Params.Length == 0)
+                                    {
+                                        <span class="muted">—</span>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var p in s.Params)
+                                        {
+                                            <span class="badge param">@p</span>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

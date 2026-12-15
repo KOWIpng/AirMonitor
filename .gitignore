@@ -1,0 +1,61 @@
+# ===== Збірка .NET =====
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+publish/
+*.dll
+*.exe
+*.pdb
+!**/wwwroot/**/*.dll
+
+# ===== Visual Studio =====
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.vsidx
+.vscode/
+launchSettings.json.user
+
+# ===== Rider / ReSharper =====
+.idea/
+*.DotSettings.user
+_ReSharper*/
+
+# ===== NuGet =====
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+
+# ===== Тестування / покриття =====
+TestResults/
+*.trx
+coverage/
+
+# ===== Секрети та локальні налаштування =====
+appsettings.Development.json
+appsettings.Local.json
+secrets.json
+*.pfx
+.env
+
+# ===== Дані проєкту (великі файли, не для git) =====
+*.csv
+!**/sql/**/*.csv
+*.pbix
+*.pbit
+*.bak
+*.dump
+*.backup
+
+# ===== Тимчасові файли =====
+*.log
+*.tmp
+*.swp
+~$*
+Thumbs.db
+.DS_Store

@@ -1,0 +1,98 @@
+@page
+@model MeasurementsReportModel
+@using AirReports
+@{
+    ViewData["Title"] = "Вимірювання станції";
+    var fromStr = Model.From?.ToString("yyyy-MM-dd");
+    var toStr = Model.To?.ToString("yyyy-MM-dd");
+}
+
+<section class="page-head">
+    <h1>Результати вимірювань станції за період</h1>
+    <p>Оберіть станцію та часовий період — для кожного параметра буде показано максимальне, мінімальне та середнє значення.</p>
+</section>
+
+<form method="get" class="card filters">
+    <label>
+        Станція
+        <select name="StationId" class="wide" required>
+            <option value="">— оберіть станцію —</option>
+            @foreach (var s in Model.Stations)
+            {
+                <option value="@s.Id" selected="@(s.Id == Model.StationId)">@s.Label</option>
+            }
+        </select>
+    </label>
+    <label>
+        Від
+        <input type="date" name="From" value="@fromStr" required />
+    </label>
+    <label>
+        До
+        <input type="date" name="To" value="@toStr" required />
+    </label>
+    <button type="submit" class="btn primary">Сформувати</button>
+</form>
+
+@if (Model.Error is not null)
+{
+    <div class="alert error">@Model.Error</div>
+}
+else if (!Model.HasResult)
+{
+    <div class="alert info">Оберіть станцію та період, щоб побачити звіт.</div>
+}
+else
+{
+    <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start">
+            <div>
+                <h2 class="station-title">Станція № @(Model.Station?.Number ?? Model.StationId)</h2>
+                <p class="muted" style="margin:0 0 14px">
+                    @($"{Model.Station?.City}{(string.IsNullOrWhiteSpace(Model.Station?.Address) ? "" : ", " + Model.Station!.Address)}")
+                    · період @($"{Model.From:dd.MM.yyyy} — {Model.To:dd.MM.yyyy}")
+                </p>
+            </div>
+            <div class="actions no-print">
+                <a class="btn ghost" asp-page-handler="Pdf" asp-route-stationId="@Model.StationId" asp-route-from="@fromStr" asp-route-to="@toStr">⬇ PDF</a>
+                <a class="btn ghost" asp-page-handler="Csv" asp-route-stationId="@Model.StationId" asp-route-from="@fromStr" asp-route-to="@toStr">⬇ CSV</a>
+                <button type="button" class="btn ghost" onclick="window.print()">🖨 Друк</button>
+            </div>
+        </div>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="alert warn">За цей період вимірювань на станції немає.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th>Параметр</th>
+                            <th>Одиниця</th>
+                            <th class="num">Максимум</th>
+                            <th class="num">Мінімум</th>
+                            <th class="num">Середнє</th>
+                            <th class="num">Вимірювань</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model.Rows)
+                        {
+                            <tr>
+                                <td><b>@m.Name</b></td>
+                                <td>@m.Unit</td>
+                                <td class="num">@Fmt.Num(m.Max)</td>
+                                <td class="num">@Fmt.Num(m.Min)</td>
+                                <td class="num">@Fmt.Num(m.Avg)</td>
+                                <td class="num">@m.Count</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

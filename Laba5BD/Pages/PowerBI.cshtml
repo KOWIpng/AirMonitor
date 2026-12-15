@@ -1,0 +1,70 @@
+﻿@page
+@model PowerBiModel
+@{
+    ViewData["Title"] = "Power BI";
+}
+
+<section class="page-head">
+ 
+    <h1>Звіти Power BI</h1>
+    <p>Звіти, створені в Power BI Desktop. Їх можна відкрити прямо звідси або вбудувати в сторінку, якщо звіт опубліковано.</p>
+</section>
+
+@if (Model.Message is not null)
+{
+    <div class="alert @(Model.IsError ? "error" : "info")">@Model.Message</div>
+}
+
+@if (Model.Reports.Count == 0)
+{
+    <div class="card">
+        <h2>Звіти ще не підключені</h2>
+        <p class="muted">Збережіть звіт із Power BI Desktop як <code>.pbix</code> і додайте шлях до нього в <code>appsettings.json</code>:</p>
+<pre style="background:#0b3a53;color:#d7f0fa;padding:16px;border-radius:12px;overflow:auto;font-size:.85rem">"PowerBI": {
+  "Reports": [
+    {
+      "Title": "Станції та вимірювання",
+      "Description": "Список станцій + результати за період",
+      "FilePath": "C:/Users/sophi/Documents/AirMonitor_LR6.pbix"
+    },
+    {
+      "Title": "Візуалізація ",
+      "Description": "PM2.5 / PM10, SO2, CO",
+      "FilePath": "C:/Users/sophi/Documents/AirMonitor_LR7.pbix"
+    }
+  ]
+}</pre>
+        <p class="muted" style="margin-bottom:0">Якщо звіт опублікований у Power BI — замість <code>FilePath</code> вкажіть <code>EmbedUrl</code> (посилання для вбудовування). Докладніше — у README, розділ «Power BI».</p>
+    </div>
+}
+else
+{
+    @for (var i = 0; i < Model.Reports.Count; i++)
+    {
+        var r = Model.Reports[i];
+        <div class="card">
+            <h2>@r.Title</h2>
+            @if (!string.IsNullOrWhiteSpace(r.Description))
+            {
+                <p class="muted" style="margin-top:-4px">@r.Description</p>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(r.FilePath))
+            {
+                <div class="actions">
+                    <form method="post" asp-page-handler="Open" style="margin:0">
+                        <input type="hidden" name="index" value="@i" />
+                        <button type="submit" class="btn primary">⚡ Відкрити в Power BI Desktop</button>
+                    </form>
+                    <a class="btn ghost" asp-page-handler="Download" asp-route-index="@i">⬇ Завантажити .pbix</a>
+                </div>
+                <p class="hint" style="margin-top:10px">Файл: @r.FilePath</p>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(r.EmbedUrl))
+            {
+                <iframe class="pbi-frame" src="@r.EmbedUrl" title="@r.Title" allowfullscreen="true" loading="lazy" style="margin-top:14px"></iframe>
+            }
+        </div>
+    }
+}

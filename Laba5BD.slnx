@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="logout.html" />
+  </Folder>
+  <Project Path="Laba5BD/Laba5BD.csproj" />
+</Solution>

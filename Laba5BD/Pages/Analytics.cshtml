@@ -1,0 +1,156 @@
+﻿@page
+@model AnalyticsModel
+@using AirReports
+@{
+    ViewData["Title"] = "Візуалізація даних";
+    var fromStr = Model.From?.ToString("yyyy-MM-dd");
+    var toStr = Model.To?.ToString("yyyy-MM-dd");
+}
+
+<section class="page-head">
+    <h1>Візуалізація даних моніторингу</h1>
+    <p>Таблиці та діаграми за даними станцій: максимуми PM2.5 / PM10 по областях і розподіл середньодобових значень за категоріями якості повітря.</p>
+</section>
+
+<nav class="tabs">
+    <a class="@(Model.Tab == 1 ? "active" : "")" asp-page="/Analytics" asp-route-tab="1">1 · PM2.5 / PM10 за областями</a>
+    <a class="@(Model.Tab == 2 ? "active" : "")" asp-page="/Analytics" asp-route-tab="2">2 · PM2.5 шкідливий рівень</a>
+    <a class="@(Model.Tab == 3 ? "active" : "")" asp-page="/Analytics" asp-route-tab="3">3 · Діоксид сірки (SO₂)</a>
+    <a class="@(Model.Tab == 4 ? "active" : "")" asp-page="/Analytics" asp-route-tab="4">4 · Чадний газ (CO)</a>
+</nav>
+
+<form method="get" class="card filters">
+    <input type="hidden" name="Tab" value="@Model.Tab" />
+    @if (Model.Tab == 1)
+    {
+        <label>
+            Від
+            <input type="date" name="From" value="@fromStr" />
+        </label>
+        <label>
+            До
+            <input type="date" name="To" value="@toStr" />
+        </label>
+    }
+    else
+    {
+        <label>
+            Станція
+            <select name="StationId" class="wide" required>
+                <option value="">— оберіть станцію —</option>
+                @foreach (var s in Model.Stations)
+                {
+                    <option value="@s.Id" selected="@(s.Id == Model.StationId)">@s.Label</option>
+                }
+            </select>
+        </label>
+    }
+    <button type="submit" class="btn primary">Побудувати</button>
+</form>
+
+@if (Model.Error is not null)
+{
+    <div class="alert error">@Model.Error</div>
+}
+else if (Model.Tab == 1)
+{
+    @if (Model.OblastRows.Count == 0)
+    {
+        <div class="alert warn">За вибраний період даних PM2.5 / PM10 не знайдено. Перевірте коди показників у <code>ReportConfig.cs</code>.</div>
+    }
+    else
+    {
+        <div class="grid-2">
+            <div class="card">
+                <h2>Максимальні значення за областями</h2>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr><th>Область</th><th class="num">PM2.5</th><th class="num">PM10</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.OblastRows)
+                            {
+                                <tr>
+                                    <td>@r.Oblast</td>
+                                    <td class="num">@Fmt.Num(r.Pm25)</td>
+                                    <td class="num">@Fmt.Num(r.Pm10)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div>
+                @for (var i = 0; i < Model.Charts.Count; i++)
+                {
+                    <div class="card chart-card">
+                        <div class="chart-box"><canvas id="chart-@i"></canvas></div>
+                        <div class="actions no-print" style="margin-top:10px">
+                            <button type="button" class="btn ghost sm" onclick="downloadChart('chart-@i', 'oblast-chart-@(i + 1)')">⬇ PNG</button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+}
+else if (string.IsNullOrWhiteSpace(Model.StationId))
+{
+    <div class="alert info">Оберіть станцію, щоб побачити таблицю й діаграму.</div>
+}
+else
+{
+    <div class="grid-2">
+        <div class="card">
+            <h2 class="station-title">Станція № @(Model.Station?.Number ?? Model.StationId)</h2>
+            <p class="muted" style="margin:0 0 14px">
+                Адреса станції: @($"{Model.Station?.City}{(string.IsNullOrWhiteSpace(Model.Station?.Address) ? "" : ", " + Model.Station!.Address)}")
+            </p>
+            @if (Model.CategoryRows.Count == 0)
+            {
+                <div class="alert warn">
+                    Для цієї станції немає середньодобових значень у вибраних категоріях.
+                    Перевірте <code>DailyPeriod</code>, коди показників і список «шкідливих» категорій у <code>ReportConfig.cs</code>.
+                </div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr><th>Категорія</th><th class="num">Кількість середньодобових значень</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.CategoryRows)
+                            {
+                                <tr><td>@r.Category</td><td class="num">@r.Count</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+        <div>
+            @for (var i = 0; i < Model.Charts.Count; i++)
+            {
+                <div class="card chart-card">
+                    <div class="chart-box"><canvas id="chart-@i"></canvas></div>
+                    <div class="actions no-print" style="margin-top:10px">
+                        <button type="button" class="btn ghost sm" onclick="downloadChart('chart-@i', 'station-@(Model.StationId)-tab-@(Model.Tab)')">⬇ PNG</button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <script src="~/js/charts.js" asp-append-version="true"></script>
+    <script>
+        const chartConfigs = @Json.Serialize(Model.Charts);
+        chartConfigs.forEach(function (c, i) { renderBar('chart-' + i, c); });
+    </script>
+}

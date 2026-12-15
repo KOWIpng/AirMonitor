@@ -1,0 +1,74 @@
+﻿@page
+@model DataViewModel
+@{
+    ViewData["Title"] = "Перегляд даних";
+}
+
+<section class="page-head">
+    <span class="eyebrow">База AirMesure_clone</span>
+    <h1>Перегляд даних</h1>
+    <p>Ви увійшли як <b>@Model.CurrentUser</b>. Оберіть таблицю — буде показано перші рядки.</p>
+</section>
+
+<form method="post" class="card filters">
+    <label>
+        Таблиця
+        <select name="TableName" class="wide">
+            @foreach (var t in DataViewModel.Tables)
+            {
+                <option value="@t.Name" selected="@(t.Name == Model.TableName)">@t.Title (@t.Name)</option>
+            }
+        </select>
+    </label>
+    <label>
+        Рядків
+        <select name="Limit">
+            @foreach (var l in DataViewModel.Limits)
+            {
+                <option value="@l" selected="@(l == Model.Limit)">@l</option>
+            }
+        </select>
+    </label>
+    <button type="submit" class="btn primary">Показати</button>
+</form>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert error">
+        @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+            <div>@e.ErrorMessage</div>
+        }
+    </div>
+}
+
+@if (Model.Data is not null)
+{
+    <div class="card">
+        <h2>@Model.TableName <span class="muted">· рядків: @Model.Data.Rows.Count</span></h2>
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                    <tr>
+                        @foreach (System.Data.DataColumn col in Model.Data.Columns)
+                        {
+                            <th>@col.ColumnName</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (System.Data.DataRow row in Model.Data.Rows)
+                    {
+                        <tr>
+                            @foreach (System.Data.DataColumn col in Model.Data.Columns)
+                            {
+                                var v = row[col];
+                                <td>@(v is DBNull ? "—" : Convert.ToString(v)?.Trim())</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

@@ -1,0 +1,89 @@
+@page
+@model ImportModel
+@using AirReports
+@{
+    ViewData["Title"] = "Імпорт даних";
+}
+
+<section class="page-head">
+    <span class="eyebrow">Адміністрування</span>
+    <h1>Імпорт даних із CSV</h1>
+    <p>Завантажте CSV-файл — рядки буде додано до вибраної таблиці (так само, як раніше через <code>COPY</code>). Права перевіряє PostgreSQL: додавати дані може лише користувач з правом <code>INSERT</code>.</p>
+</section>
+
+@if (!Model.CanWrite)
+{
+    <div class="alert warn">
+        У користувача <b>@Model.CurrentUser</b> немає права <code>INSERT</code> на таблиці. Увійдіть як <b>admin_user</b>.
+        Якщо ви вже увійшли як адміністратор — виконайте <code>sql/04_grants.sql</code> під власником таблиць (postgres).
+    </div>
+}
+
+@if (Model.Error is not null)
+{
+    <div class="alert error">@Model.Error</div>
+}
+@if (Model.Result is not null)
+{
+    <div class="alert info">✅ @Model.Result</div>
+}
+
+<form method="post" enctype="multipart/form-data" class="card filters">
+    <label>
+        Таблиця
+        <select name="TableName" class="wide" required>
+            <option value="">— оберіть таблицю —</option>
+            @foreach (var s in ImportSpecs.All)
+            {
+                <option value="@s.Table" selected="@(s.Table == Model.TableName)">@s.Title (@s.Table)</option>
+            }
+        </select>
+    </label>
+    <label>
+        CSV-файл (UTF-8)
+        <input type="file" name="Csv" accept=".csv,text/csv" required />
+    </label>
+    <label>
+        Розділювач
+        <select name="Delimiter">
+            <option value="comma" selected="@(Model.Delimiter == "comma")">кома ( , )</option>
+            <option value="semicolon" selected="@(Model.Delimiter == "semicolon")">крапка з комою ( ; )</option>
+            <option value="tab" selected="@(Model.Delimiter == "tab")">табуляція</option>
+        </select>
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px">
+        <input type="checkbox" name="HasHeader" value="true" style="min-width:0" @(Model.HasHeader ? "checked" : "") />
+        Перший рядок — заголовок
+    </label>
+    <label style="flex-direction:row;align-items:center;gap:8px">
+        <input type="checkbox" name="SkipDuplicates" value="true" style="min-width:0" @(Model.SkipDuplicates ? "checked" : "") />
+        Пропускати дублікати
+    </label>
+    <button type="submit" class="btn primary" disabled="@(!Model.CanWrite)">⬆ Завантажити</button>
+</form>
+
+<div class="card">
+    <h2>Формат файлів</h2>
+    <p class="muted" style="margin-top:-4px">
+        Завантажуйте у такому порядку (залежності зовнішніх ключів): станції → показники → адреси → решта → вимірювання.
+        Колонки в CSV мають іти саме в зазначеному порядку.
+    </p>
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+                <tr><th>Таблиця</th><th>Колонки CSV</th><th>Примітки</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in ImportSpecs.All)
+                {
+                    <tr>
+                        <td><b>@s.Table</b><div class="muted">@s.Title</div></td>
+                        <td><code>@s.Header</code></td>
+                        <td>@s.Hint</td>
+                        <td><a class="btn ghost sm" asp-page-handler="Template" asp-route-table="@s.Table">⬇ Шаблон</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
